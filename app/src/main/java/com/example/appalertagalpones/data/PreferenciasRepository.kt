@@ -1,14 +1,15 @@
 package com.example.appalertagalpones.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.appalertagalpones.data.model.Rol
 import com.example.appalertagalpones.data.model.Umbrales
 import com.example.appalertagalpones.data.model.Usuario
-import com.example.appalertagalpones.data.model.UsuariosDemo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -18,6 +19,10 @@ class PreferenciasRepository(private val context: Context) {
 
     companion object {
         private val USUARIO = stringPreferencesKey("usuario_id")
+        private val NOMBRE = stringPreferencesKey("usuario_nombre")
+        private val ROL = stringPreferencesKey("usuario_rol")
+        private val TELEFONO = stringPreferencesKey("usuario_telefono")
+        private val CORREO = stringPreferencesKey("usuario_correo")
         private val RECORDAR = booleanPreferencesKey("recordar_sesion")
         private val T_ADV = doublePreferencesKey("temp_advertencia")
         private val T_CRIT = doublePreferencesKey("temp_critico")
@@ -25,7 +30,8 @@ class PreferenciasRepository(private val context: Context) {
         private val H_CRIT = doublePreferencesKey("hum_critico")
     }
 
-    val usuario: Flow<Usuario?> = context.dataStore.data.map { UsuariosDemo.buscar(it[USUARIO]) }
+    // usuario de la sesión tal como viene de ms-usuarios, la clave nunca se guarda
+    val usuario: Flow<Usuario?> = context.dataStore.data.map { it.leerUsuario() }
 
     val recordarSesion: Flow<Boolean> = context.dataStore.data.map { it[RECORDAR] ?: false }
 
@@ -39,9 +45,26 @@ class PreferenciasRepository(private val context: Context) {
         )
     }
 
-    suspend fun iniciarSesion(usuarioId: String, recordar: Boolean) {
+    private fun Preferences.leerUsuario(): Usuario? {
+        val id = this[USUARIO] ?: return null
+        val rol = this[ROL]?.let { runCatching { Rol.valueOf(it) }.getOrNull() } ?: return null
+        return Usuario(
+            usuario = id,
+            clave = "",
+            nombre = this[NOMBRE] ?: id,
+            rol = rol,
+            telefono = this[TELEFONO] ?: "",
+            correo = this[CORREO] ?: ""
+        )
+    }
+
+    suspend fun iniciarSesion(usuario: Usuario, recordar: Boolean) {
         context.dataStore.edit {
-            it[USUARIO] = usuarioId
+            it[USUARIO] = usuario.usuario
+            it[NOMBRE] = usuario.nombre
+            it[ROL] = usuario.rol.name
+            it[TELEFONO] = usuario.telefono
+            it[CORREO] = usuario.correo
             it[RECORDAR] = recordar
         }
     }
@@ -49,6 +72,10 @@ class PreferenciasRepository(private val context: Context) {
     suspend fun cerrarSesion() {
         context.dataStore.edit {
             it.remove(USUARIO)
+            it.remove(NOMBRE)
+            it.remove(ROL)
+            it.remove(TELEFONO)
+            it.remove(CORREO)
             it.remove(RECORDAR)
         }
     }

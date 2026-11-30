@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "AppAlertaGalpones_GrupoX"
+rootProject.name = "AppAlertaGalpones"
 include(":app")

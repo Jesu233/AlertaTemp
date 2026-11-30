@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  los microservicios van por http, y android lo bloquea por defecto
+  así que se permite solo para estas direcciones
+  10.0.2.2 = el pc visto desde el emulador
+  celular físico: agregar acá la ip del pc (ej 192.168.1.50)
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

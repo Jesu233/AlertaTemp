@@ -45,7 +45,7 @@ fun PerfilScreen(usuario: Usuario?, onCerrarSesion: () -> Unit) {
                     when (usuario?.rol) {
                         Rol.OPERARIO -> "Ves los galpones asignados a ti y recibes notificaciones críticas."
                         Rol.SUPERVISOR -> "Ves los galpones de tu fundo y recibes notificaciones críticas."
-                        Rol.JEFATURA -> "Consultas todos los galpones, alertas, mediciones y acciones (solo lectura)."
+                        Rol.JEFATURA -> "Consultas todos los galpones, alertas, mediciones y acciones, y administras los galpones (crear, editar y eliminar)."
                         null -> ""
                     },
                     style = MaterialTheme.typography.bodySmall

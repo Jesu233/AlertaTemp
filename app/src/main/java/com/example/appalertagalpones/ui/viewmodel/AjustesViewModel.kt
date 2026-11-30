@@ -27,7 +27,7 @@ data class AjustesUiState(
     val guardado: Boolean = false
 )
 
-/** Pregunta 1: umbrales ficticios y configurables. */
+// pregunta 1: umbrales de prueba que se pueden cambiar
 class AjustesViewModel(private val preferencias: PreferenciasRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AjustesUiState())

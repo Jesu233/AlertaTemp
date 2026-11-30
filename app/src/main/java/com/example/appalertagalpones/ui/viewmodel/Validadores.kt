@@ -31,6 +31,22 @@ object Validadores {
     fun temperatura(v: String) = numero(v, 10.0, 50.0, "°C")
     fun humedad(v: String) = numero(v, 20.0, 100.0, "%")
 
+    // textos del formulario de galpón (fundo, sector, nombre)
+    fun textoObligatorio(v: String, campo: String, max: Int = 40): String? = when {
+        v.isBlank() -> "Ingresa $campo"
+        v.trim().length < 2 -> "Mínimo 2 caracteres"
+        v.trim().length > max -> "Máximo $max caracteres"
+        else -> null
+    }
+
+    // edad del lote: 0 a 70 días, igual que en el backend
+    fun edadDias(v: String): String? {
+        val n = v.trim().toIntOrNull() ?: return "Ingresa un número entero de días"
+        return if (n < 0 || n > 70) "Debe estar entre 0 y 70 días" else null
+    }
+
+    fun responsable(id: String?, rol: String): String? = if (id.isNullOrBlank()) "Selecciona el $rol" else null
+
     fun coherencia(advertencia: Double, critico: Double, nombre: String): String? =
         if (critico <= advertencia) "El umbral crítico de $nombre debe ser mayor al de advertencia" else null
 }

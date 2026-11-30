@@ -52,6 +52,7 @@ import com.example.appalertagalpones.ui.screen.AjustesScreen
 import com.example.appalertagalpones.ui.screen.AlertasScreen
 import com.example.appalertagalpones.ui.screen.ContactosScreen
 import com.example.appalertagalpones.ui.screen.DetalleScreen
+import com.example.appalertagalpones.ui.screen.GalponFormScreen
 import com.example.appalertagalpones.ui.screen.GalponesScreen
 import com.example.appalertagalpones.ui.screen.LoginScreen
 import com.example.appalertagalpones.ui.screen.PanelScreen
@@ -61,7 +62,10 @@ import com.example.appalertagalpones.data.model.Rol
 import com.example.appalertagalpones.ui.viewmodel.AccionViewModel
 import com.example.appalertagalpones.ui.viewmodel.AjustesViewModel
 import com.example.appalertagalpones.ui.viewmodel.AlertasViewModel
+import com.example.appalertagalpones.ui.viewmodel.ClimaViewModel
+import com.example.appalertagalpones.ui.viewmodel.ContactosViewModel
 import com.example.appalertagalpones.ui.viewmodel.DetalleViewModel
+import com.example.appalertagalpones.ui.viewmodel.GalponFormViewModel
 import com.example.appalertagalpones.ui.viewmodel.GalponesViewModel
 import com.example.appalertagalpones.ui.viewmodel.PanelViewModel
 import com.example.appalertagalpones.ui.viewmodel.SesionViewModel
@@ -73,7 +77,7 @@ private data class Destino(val ruta: String, val etiqueta: String, val icono: Im
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(factory: ViewModelProvider.Factory) {
-    // ViewModels compartidos entre pantallas (Guía 11): se crean una vez aquí y se entregan a cada destino.
+    // viewmodels compartidos, se crean una vez acá y se pasan a cada pantalla
     val sesionVM: SesionViewModel = viewModel(factory = factory)
     val galponesVM: GalponesViewModel = viewModel(factory = factory)
     val alertasVM: AlertasViewModel = viewModel(factory = factory)
@@ -82,6 +86,9 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
     val simuladorVM: SimuladorViewModel = viewModel(factory = factory)
     val ajustesVM: AjustesViewModel = viewModel(factory = factory)
     val panelVM: PanelViewModel = viewModel(factory = factory)
+    val contactosVM: ContactosViewModel = viewModel(factory = factory)
+    val climaVM: ClimaViewModel = viewModel(factory = factory)
+    val galponFormVM: GalponFormViewModel = viewModel(factory = factory)
 
     val cargando by sesionVM.cargando.collectAsStateWithLifecycle()
     val usuario by sesionVM.usuario.collectAsStateWithLifecycle()
@@ -97,7 +104,7 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    // La sesión manda: sin usuario → login; con usuario estando en login → galpones.
+    // manda la sesión: sin usuario va al login, con usuario va a galpones
     LaunchedEffect(usuario?.usuario) {
         val actual = navController.currentDestination?.route ?: return@LaunchedEffect
         if (usuario == null && actual != AppRoutes.LOGIN) {
@@ -210,6 +217,10 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
                         onGalponClick = { id ->
                             detalleVM.seleccionarGalpon(id)
                             navController.navigate(AppRoutes.DETALLE)
+                        },
+                        onNuevoGalpon = {
+                            galponFormVM.prepararNuevo()
+                            navController.navigate(AppRoutes.GALPON_FORM)
                         }
                     )
                 }
@@ -219,7 +230,18 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
                         onRegistrarAccion = { id ->
                             accionVM.prepararFormulario(id)
                             navController.navigate(AppRoutes.ACCION)
-                        }
+                        },
+                        onEditarGalpon = { id ->
+                            galponFormVM.prepararEdicion(id)
+                            navController.navigate(AppRoutes.GALPON_FORM)
+                        },
+                        onGalponEliminado = { navController.popBackStack(AppRoutes.GALPONES, inclusive = false) }
+                    )
+                }
+                composable(AppRoutes.GALPON_FORM) {
+                    GalponFormScreen(
+                        viewModel = galponFormVM,
+                        onGuardado = { navController.popBackStack() }
                     )
                 }
                 composable(AppRoutes.ACCION) {
@@ -229,9 +251,9 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
                     )
                 }
                 composable(AppRoutes.ALERTAS) { AlertasScreen(viewModel = alertasVM) }
-                composable(AppRoutes.PANEL) { PanelScreen(viewModel = panelVM) }
+                composable(AppRoutes.PANEL) { PanelScreen(viewModel = panelVM, climaViewModel = climaVM) }
                 composable(AppRoutes.SIMULADOR) { SimuladorScreen(viewModel = simuladorVM) }
-                composable(AppRoutes.CONTACTOS) { ContactosScreen() }
+                composable(AppRoutes.CONTACTOS) { ContactosScreen(viewModel = contactosVM) }
                 composable(AppRoutes.AJUSTES) { AjustesScreen(viewModel = ajustesVM) }
                 composable(AppRoutes.PERFIL) {
                     PerfilScreen(usuario = usuario, onCerrarSesion = sesionVM::cerrarSesion)

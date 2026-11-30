@@ -7,7 +7,9 @@ import com.example.appalertagalpones.data.model.Estado
 import com.example.appalertagalpones.data.model.EvaluadorEstado
 import com.example.appalertagalpones.data.model.Galpon
 import com.example.appalertagalpones.data.model.Medicion
+import com.example.appalertagalpones.data.remote.GalponRequest
 import com.example.appalertagalpones.data.remote.MonitoreoApi
+import com.example.appalertagalpones.data.remote.llamadaSegura
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,9 +17,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
-/** Fuente única de verdad: la UI lee de Room; la API (simulada) solo sincroniza la base local. */
+// la ui lee de room (sirve sin conexión)
+// lo que se escribe va primero a ms-monitoreo y después a room
 class MonitoreoRepository(
     private val dao: MonitoreoDao,
     private val api: MonitoreoApi,
@@ -35,31 +37,66 @@ class MonitoreoRepository(
     fun accionesDe(id: Int): Flow<List<AccionRegistrada>> = dao.observarAccionesDeGalpon(id)
     suspend fun obtenerGalpon(id: Int): Galpon? = dao.obtenerGalpon(id)
 
-    suspend fun actualizarAtencion(id: Long, atencion: AtencionAlerta) =
-        dao.actualizarAtencion(id, atencion.name)
+    // ---------- alertas ----------
 
-    /** Registrar una acción correctiva marca como atendidas las alertas del galpón (pregunta 2). */
-    suspend fun registrarAccion(accion: AccionRegistrada) {
-        dao.insertarAccion(accion)
+    // put /api/alertas/{id}/atencion
+    suspend fun actualizarAtencion(id: Long, atencion: AtencionAlerta): Result<Unit> = llamadaSegura {
+        api.cambiarAtencion(id, atencion)
+        dao.actualizarAtencion(id, atencion.name)
+    }
+
+    // ---------- acciones ----------
+
+    // post /api/acciones, ojo que deja atendidas las alertas del galpón
+    suspend fun registrarAccion(accion: AccionRegistrada): Result<Unit> = llamadaSegura {
+        val guardada = api.registrarAccion(accion)
+        dao.guardarAcciones(listOf(guardada))
         dao.atenderAlertasDeGalpon(accion.galponId)
     }
 
-    /** Pregunta 5: valores ficticios para provocar alertas. */
-    suspend fun simular(galponId: Int, temperatura: Double, humedad: Double): Result<List<Alerta>> {
-        api.simular(galponId, temperatura, humedad)
-        return sincronizar(sinFallos = true)
+    // ---------- galpones (crud) ----------
+
+    suspend fun crearGalpon(datos: GalponRequest): Result<Int> = llamadaSegura {
+        api.crearGalpon(datos).id
+    }.also { if (it.isSuccess) sincronizar(sinFallos = true) }
+
+    suspend fun actualizarGalpon(id: Int, datos: GalponRequest): Result<Unit> = llamadaSegura {
+        api.actualizarGalpon(id, datos)
+        Unit
+    }.also { if (it.isSuccess) sincronizar(sinFallos = true) }
+
+    // delete /api/galpones/{id}, el servidor borra su historial y acá limpiamos room
+    suspend fun eliminarGalpon(id: Int): Result<Unit> = llamadaSegura {
+        api.eliminarGalpon(id)
+        dao.eliminarAccionesDeGalpon(id)
+        dao.eliminarAlertasDeGalpon(id)
+        dao.eliminarMedicionesDeGalpon(id)
+        dao.eliminarGalpon(id)
     }
 
-    suspend fun restablecerSimulacion(galponId: Int): Result<List<Alerta>> {
-        api.restablecer(galponId)
-        return sincronizar(sinFallos = true)
-    }
+    // ---------- simulador ----------
 
-    /** Pregunta 10: cada sincronización registra una medición (temperatura, humedad, galpón, fecha y hora). */
+    // pregunta 5: valores falsos para forzar alertas
+    suspend fun simular(galponId: Int, temperatura: Double, humedad: Double): Result<List<Alerta>> =
+        llamadaSegura { api.simular(galponId, temperatura, humedad) }
+            .fold(onSuccess = { sincronizar(sinFallos = true) }, onFailure = { Result.failure(it) })
+
+    suspend fun restablecerSimulacion(galponId: Int): Result<List<Alerta>> =
+        llamadaSegura { api.restablecer(galponId) }
+            .fold(onSuccess = { sincronizar(sinFallos = true) }, onFailure = { Result.failure(it) })
+
+    // ---------- sincronización ----------
+
+    // pregunta 10: una medición por galpón en cada sync
+    // 1. trae galpones y lecturas
+    // 2. calcula el estado, guarda la medición y crea alerta solo si cambió a advertencia o crítico
+    // 3. copia alertas y acciones del servidor a room (para ver las de otros usuarios)
     suspend fun sincronizar(sinFallos: Boolean = false): Result<List<Alerta>> = withContext(Dispatchers.IO) {
-        try {
+        llamadaSegura {
             val umbrales = preferencias.umbrales.first()
             val info = api.galpones().associateBy { it.id }
+            dao.eliminarGalponesExcepto(info.keys.toList())
+
             val nuevas = mutableListOf<Alerta>()
             for (l in api.lecturas(sinFallos)) {
                 val g = info[l.galponId] ?: continue
@@ -74,27 +111,40 @@ class MonitoreoRepository(
                         actualizadoMs = l.timestamp, estado = estado.name
                     )
                 )
-                dao.insertarMedicion(
-                    Medicion(galponId = g.id, temperatura = l.temperatura, humedad = l.humedad, fechaMs = l.timestamp, estado = estado.name)
+                val medicion = Medicion(
+                    galponId = g.id, temperatura = l.temperatura, humedad = l.humedad,
+                    fechaMs = l.timestamp, estado = estado.name
                 )
+                api.registrarMedicion(medicion)
+                dao.insertarMedicion(medicion)
+
                 if (estado != Estado.NORMAL && anterior != estado.name) {
-                    val alerta = Alerta(
-                        galponId = g.id,
-                        galponNombre = "${g.nombre} · ${g.fundo} (${g.sector})",
-                        tipo = estado.name,
-                        temperatura = l.temperatura,
-                        humedad = l.humedad,
-                        mensaje = evaluacion.motivo,
-                        fechaMs = l.timestamp
+                    val creada = api.crearAlerta(
+                        Alerta(
+                            galponId = g.id,
+                            galponNombre = "${g.nombre} · ${g.fundo} (${g.sector})",
+                            tipo = estado.name,
+                            temperatura = l.temperatura,
+                            humedad = l.humedad,
+                            mensaje = evaluacion.motivo,
+                            fechaMs = l.timestamp
+                        )
                     )
-                    dao.insertarAlerta(alerta)
-                    nuevas += alerta
-                    _alertasNuevas.tryEmit(alerta)
+                    dao.guardarAlertas(listOf(creada))
+                    nuevas += creada
+                    _alertasNuevas.tryEmit(creada)
                 }
             }
-            Result.success(nuevas)
-        } catch (e: IOException) {
-            Result.failure(e)
+
+            val alertasRemotas = api.alertas()
+            dao.eliminarAlertasExcepto(alertasRemotas.map { it.id })
+            dao.guardarAlertas(alertasRemotas)
+
+            val accionesRemotas = api.acciones()
+            dao.eliminarAccionesExcepto(accionesRemotas.map { it.id })
+            dao.guardarAcciones(accionesRemotas)
+
+            nuevas.toList()
         }
     }
 }

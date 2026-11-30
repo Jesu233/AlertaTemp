@@ -5,6 +5,7 @@ object AppRoutes {
     const val GALPONES = "galpones"
     const val DETALLE = "detalle"
     const val ACCION = "accion"
+    const val GALPON_FORM = "galpon_form"
     const val ALERTAS = "alertas"
     const val PANEL = "panel"
     const val SIMULADOR = "simulador"
@@ -12,13 +13,14 @@ object AppRoutes {
     const val AJUSTES = "ajustes"
     const val PERFIL = "perfil"
 
-    /** Destinos de primer nivel: muestran el ícono de menú; el resto muestra "volver". */
+    // pantallas principales llevan menú, el resto lleva flecha de volver
     val principales = listOf(GALPONES, ALERTAS, PANEL, SIMULADOR, CONTACTOS, AJUSTES, PERFIL)
 
     fun titulo(ruta: String?): String = when (ruta) {
         GALPONES -> "Galpones"
         DETALLE -> "Detalle del galpón"
         ACCION -> "Registrar acción"
+        GALPON_FORM -> "Datos del galpón"
         ALERTAS -> "Alertas y eventos"
         PANEL -> "Panel general"
         SIMULADOR -> "Simulador de lecturas"

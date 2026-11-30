@@ -14,7 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.appalertagalpones.MainActivity
 
-/** Recurso nativo: notificaciones locales de alerta crítica (pregunta 2 y 4). */
+// recurso nativo: notificaciones de alerta crítica (preguntas 2 y 4)
 class Notificador(private val context: Context) {
     private val canalId = "alertas_criticas"
 

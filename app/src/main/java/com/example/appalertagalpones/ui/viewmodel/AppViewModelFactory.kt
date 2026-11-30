@@ -3,14 +3,18 @@ package com.example.appalertagalpones.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.example.appalertagalpones.util.Notificador
+import com.example.appalertagalpones.data.ClimaRepository
 import com.example.appalertagalpones.data.FotoStorage
 import com.example.appalertagalpones.data.MonitoreoRepository
 import com.example.appalertagalpones.data.PreferenciasRepository
+import com.example.appalertagalpones.data.UsuariosRepository
 
-/** Fábrica de ViewModels con sus dependencias (patrón de la Guía 14). */
+// fábrica de viewmodels con sus dependencias
 class AppViewModelFactory(
     private val repositorio: MonitoreoRepository,
     private val preferencias: PreferenciasRepository,
+    private val usuarios: UsuariosRepository,
+    private val clima: ClimaRepository,
     private val fotos: FotoStorage,
     private val notificador: Notificador
 ) : ViewModelProvider.Factory {
@@ -18,14 +22,17 @@ class AppViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val vm: ViewModel = when {
-            modelClass.isAssignableFrom(SesionViewModel::class.java) -> SesionViewModel(preferencias)
+            modelClass.isAssignableFrom(SesionViewModel::class.java) -> SesionViewModel(preferencias, usuarios)
             modelClass.isAssignableFrom(GalponesViewModel::class.java) -> GalponesViewModel(repositorio, preferencias, notificador)
             modelClass.isAssignableFrom(AlertasViewModel::class.java) -> AlertasViewModel(repositorio, preferencias)
-            modelClass.isAssignableFrom(DetalleViewModel::class.java) -> DetalleViewModel(repositorio, preferencias)
+            modelClass.isAssignableFrom(DetalleViewModel::class.java) -> DetalleViewModel(repositorio, preferencias, usuarios)
             modelClass.isAssignableFrom(AccionViewModel::class.java) -> AccionViewModel(repositorio, preferencias, fotos)
             modelClass.isAssignableFrom(SimuladorViewModel::class.java) -> SimuladorViewModel(repositorio, preferencias)
             modelClass.isAssignableFrom(AjustesViewModel::class.java) -> AjustesViewModel(preferencias)
             modelClass.isAssignableFrom(PanelViewModel::class.java) -> PanelViewModel(repositorio, preferencias)
+            modelClass.isAssignableFrom(ClimaViewModel::class.java) -> ClimaViewModel(clima, preferencias)
+            modelClass.isAssignableFrom(ContactosViewModel::class.java) -> ContactosViewModel(usuarios)
+            modelClass.isAssignableFrom(GalponFormViewModel::class.java) -> GalponFormViewModel(repositorio, usuarios)
             else -> throw IllegalArgumentException("ViewModel desconocido")
         }
         return vm as T

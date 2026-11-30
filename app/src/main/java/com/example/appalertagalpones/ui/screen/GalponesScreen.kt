@@ -35,10 +35,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -62,17 +64,18 @@ import com.example.appalertagalpones.util.grados
 import com.example.appalertagalpones.util.porcentaje
 import com.example.appalertagalpones.data.model.Estado
 import com.example.appalertagalpones.data.model.Galpon
+import com.example.appalertagalpones.data.model.Rol
 import com.example.appalertagalpones.data.model.toEstado
 import com.example.appalertagalpones.ui.theme.color
 import com.example.appalertagalpones.ui.theme.icono
 import com.example.appalertagalpones.ui.viewmodel.GalponesViewModel
 
 @Composable
-fun GalponesScreen(viewModel: GalponesViewModel, onGalponClick: (Int) -> Unit) {
+fun GalponesScreen(viewModel: GalponesViewModel, onGalponClick: (Int) -> Unit, onNuevoGalpon: () -> Unit) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
 
-    // Recurso nativo: permiso de notificaciones (Android 13+)
+    // recurso nativo: permiso de notificaciones (android 13+)
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -83,7 +86,7 @@ fun GalponesScreen(viewModel: GalponesViewModel, onGalponClick: (Int) -> Unit) {
     val giro by rememberInfiniteTransition(label = "giro")
         .animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "giro")
 
-    // Diseño adaptable (Guía 9): 1 columna en pantallas pequeñas, 2 desde 600 dp.
+    // adaptable: 1 columna en pantallas chicas, 2 desde 600 dp
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columnas = if (maxWidth < 600.dp) 1 else 2
         LazyVerticalGrid(
@@ -117,13 +120,23 @@ fun GalponesScreen(viewModel: GalponesViewModel, onGalponClick: (Int) -> Unit) {
                     ResumenCard(Estado.NORMAL, estado.normales, estado.filtro == Estado.NORMAL, { viewModel.filtrar(Estado.NORMAL) }, Modifier.weight(1f))
                 }
             }
+            // solo jefatura puede crear galpones
+            if (estado.usuario?.rol == Rol.JEFATURA) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Button(onClick = onNuevoGalpon, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Add, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Agregar galpón")
+                    }
+                }
+            }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 AnimatedVisibility(estado.sinConexion) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, null, tint = Color(0xFFEF8F00))
                             Spacer(Modifier.width(8.dp))
-                            Text("Sin conexión. Se muestran los últimos datos guardados en el dispositivo.")
+                            Text("Sin conexión con el servidor. Se muestran los últimos datos guardados en el dispositivo.")
                         }
                     }
                 }

@@ -10,6 +10,7 @@ import com.example.appalertagalpones.data.model.Estado
 import com.example.appalertagalpones.data.model.Galpon
 import com.example.appalertagalpones.data.model.Usuario
 import com.example.appalertagalpones.data.model.puedeVer
+import com.example.appalertagalpones.data.remote.mensaje
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -71,11 +72,24 @@ class AlertasViewModel(
     fun filtrarFecha(fecha: FiltroFecha) = filtros.update { it.copy(fecha = fecha) }
     fun filtrarGalpon(id: Int?) = filtros.update { it.copy(galponId = id) }
 
-    fun tomarAlerta(id: Long) {
-        viewModelScope.launch { repositorio.actualizarAtencion(id, AtencionAlerta.EN_ATENCION) }
+    private val _error = MutableStateFlow<String?>(null)
+    // último error al cambiar la atención (null = todo bien)
+    val error: StateFlow<String?> = _error
+
+    fun tomarAlerta(id: Long) = cambiarAtencion(id, AtencionAlerta.EN_ATENCION)
+
+    fun marcarAtendida(id: Long) = cambiarAtencion(id, AtencionAlerta.ATENDIDA)
+
+    fun limpiarError() {
+        _error.value = null
     }
 
-    fun marcarAtendida(id: Long) {
-        viewModelScope.launch { repositorio.actualizarAtencion(id, AtencionAlerta.ATENDIDA) }
+    // put /api/alertas/{id}/atencion
+    private fun cambiarAtencion(id: Long, atencion: AtencionAlerta) {
+        viewModelScope.launch {
+            repositorio.actualizarAtencion(id, atencion)
+                .onSuccess { _error.value = null }
+                .onFailure { _error.value = it.mensaje() }
+        }
     }
 }

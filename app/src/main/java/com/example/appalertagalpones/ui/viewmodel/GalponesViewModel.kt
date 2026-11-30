@@ -43,7 +43,7 @@ class GalponesViewModel(
 ) : ViewModel() {
 
     companion object {
-        /** Pregunta 10: mediciones simuladas cada 1 minuto (frecuencia a validar con el docente). */
+        // pregunta 10: una medición por minuto (confirmar frecuencia con el profe)
         const val INTERVALO_MS = 60_000L
     }
 
@@ -70,7 +70,7 @@ class GalponesViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GalponesUiState())
 
     init {
-        // Actualización periódica solo mientras haya sesión iniciada.
+        // sync cada minuto, solo con sesión iniciada
         viewModelScope.launch {
             preferencias.usuario.map { it?.usuario }.distinctUntilChanged().collectLatest { id ->
                 if (id != null) {
@@ -81,7 +81,7 @@ class GalponesViewModel(
                 }
             }
         }
-        // Notificaciones: solo alertas críticas, solo a operarios/supervisores responsables (pregunta 4).
+        // notificar solo las críticas y solo al operario/supervisor del galpón (pregunta 4)
         viewModelScope.launch {
             repositorio.alertasNuevas.collect { alerta ->
                 val usuario = preferencias.usuario.first() ?: return@collect

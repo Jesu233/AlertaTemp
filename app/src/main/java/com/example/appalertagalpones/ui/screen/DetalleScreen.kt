@@ -4,6 +4,7 @@ package com.example.appalertagalpones.ui.screen
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +24,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,8 +39,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,8 +74,15 @@ import com.example.appalertagalpones.ui.viewmodel.PeriodoGrafico
 import java.io.File
 
 @Composable
-fun DetalleScreen(viewModel: DetalleViewModel, onRegistrarAccion: (Int) -> Unit) {
+fun DetalleScreen(
+    viewModel: DetalleViewModel,
+    onRegistrarAccion: (Int) -> Unit,
+    onEditarGalpon: (Int) -> Unit,
+    onGalponEliminado: () -> Unit
+) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    var confirmarEliminar by remember { mutableStateOf(false) }
+    var errorEliminar by remember { mutableStateOf<String?>(null) }
     val galpon = estado.galpon
     if (galpon == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -76,7 +91,7 @@ fun DetalleScreen(viewModel: DetalleViewModel, onRegistrarAccion: (Int) -> Unit)
     val contexto = LocalContext.current
     val estadoGalpon = galpon.estado.toEstado()
     val fondo by animateColorAsState(estadoGalpon.color().copy(alpha = 0.14f), tween(500), label = "fondo")
-    val umbrales = Umbrales() // líneas de referencia; los umbrales reales se editan en "Umbrales"
+    val umbrales = Umbrales() // solo líneas de referencia, los de verdad están en umbrales
 
     val cabecera: @Composable () -> Unit = {
         CabeceraGalpon(estado, fondo, estadoGalpon)
@@ -114,8 +129,30 @@ fun DetalleScreen(viewModel: DetalleViewModel, onRegistrarAccion: (Int) -> Unit)
         }
     }
 
+    if (confirmarEliminar) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminar = false },
+            title = { Text("Eliminar ${galpon.nombre}") },
+            text = { Text("Se eliminará el galpón junto con sus mediciones, alertas y acciones registradas. Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarEliminar = false
+                    viewModel.eliminarGalpon { error ->
+                        if (error == null) {
+                            Toast.makeText(contexto, "Galpón eliminado", Toast.LENGTH_SHORT).show()
+                            onGalponEliminado()
+                        } else {
+                            errorEliminar = error
+                        }
+                    }
+                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") } }
+        )
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Diseño adaptable (Guía 9): en pantallas anchas se muestran lado a lado.
+        // adaptable: en pantallas anchas van lado a lado
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= 600.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -136,6 +173,21 @@ fun DetalleScreen(viewModel: DetalleViewModel, onRegistrarAccion: (Int) -> Unit)
                 Spacer(Modifier.width(8.dp))
                 Text("Registrar acción realizada")
             }
+        } else {
+            // editar y eliminar galpón, solo jefatura
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onEditarGalpon(galpon.id) }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Edit, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Editar")
+                }
+                OutlinedButton(onClick = { confirmarEliminar = true }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            }
+            errorEliminar?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
 
         Text("Acciones registradas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -188,7 +240,7 @@ private fun CabeceraGalpon(estado: DetalleUiState, fondo: androidx.compose.ui.gr
 private fun ResponsablesCard(operario: Usuario?, supervisor: Usuario?, onLlamar: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Responsables (datos ficticios)", fontWeight = FontWeight.Bold)
+            Text("Responsables", fontWeight = FontWeight.Bold)
             operario?.let { Text("Operario: ${it.nombre}") }
             supervisor?.let {
                 Text("Supervisor: ${it.nombre} · ${it.telefono}")

@@ -9,6 +9,7 @@ import com.example.appalertagalpones.data.MonitoreoRepository
 import com.example.appalertagalpones.data.PreferenciasRepository
 import com.example.appalertagalpones.data.model.AccionRegistrada
 import com.example.appalertagalpones.data.model.TipoAccion
+import com.example.appalertagalpones.data.remote.mensaje
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Igual que la Guía 13: imagen desde cámara (Bitmap) o galería (Uri). */
+// foto desde cámara (bitmap) o galería (uri)
 data class ImagenUiState(
     val bitmap: Bitmap? = null,
     val uri: Uri? = null,
@@ -35,7 +36,8 @@ data class AccionUiState(
     val imagen: ImagenUiState = ImagenUiState(),
     val errores: AccionErrores = AccionErrores(),
     val guardando: Boolean = false,
-    val guardado: Boolean = false
+    val guardado: Boolean = false,
+    val errorGeneral: String? = null
 )
 
 class AccionViewModel(
@@ -52,10 +54,10 @@ class AccionViewModel(
     private var usuarioId: String = ""
     private var usuarioNombre: String = ""
 
-    /** Se llama desde la navegación antes de abrir el formulario (sin pasar argumentos por la ruta, Guía 11). */
+    // llamar antes de abrir el formulario (no se pasan argumentos por la ruta)
     fun prepararFormulario(id: Int) {
         galponId = id
-        _uiState.value = AccionUiState() // reinicio inmediato
+        _uiState.value = AccionUiState() // limpiar al tiro
         viewModelScope.launch {
             val galpon = repositorio.obtenerGalpon(id)
             val usuario = preferencias.usuario.first()
@@ -97,7 +99,7 @@ class AccionViewModel(
         val s = _uiState.value
         val tipo = s.tipo ?: return
         viewModelScope.launch {
-            _uiState.update { it.copy(guardando = true) }
+            _uiState.update { it.copy(guardando = true, errorGeneral = null) }
             val ruta = withContext(Dispatchers.IO) {
                 when {
                     s.imagen.bitmap != null -> fotos.guardarBitmap(s.imagen.bitmap)
@@ -105,6 +107,7 @@ class AccionViewModel(
                     else -> null
                 }
             }
+            // post /api/acciones
             repositorio.registrarAccion(
                 AccionRegistrada(
                     usuarioId = usuarioId,
@@ -116,8 +119,11 @@ class AccionViewModel(
                     fotoPath = ruta,
                     fechaMs = System.currentTimeMillis()
                 )
-            )
-            _uiState.update { it.copy(guardando = false, guardado = true) }
+            ).onSuccess {
+                _uiState.update { it.copy(guardando = false, guardado = true) }
+            }.onFailure { e ->
+                _uiState.update { it.copy(guardando = false, errorGeneral = e.mensaje()) }
+            }
         }
     }
 }

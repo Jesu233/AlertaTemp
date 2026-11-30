@@ -54,7 +54,7 @@ fun AccionScreen(viewModel: AccionViewModel, onGuardado: () -> Unit) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
 
-    // Recursos nativos (Guía 13): cámara y galería mediante contratos del sistema.
+    // recursos nativos: cámara y galería con contratos del sistema
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) viewModel.imagenDesdeCamara(bitmap)
     }
@@ -128,6 +128,9 @@ fun AccionScreen(viewModel: AccionViewModel, onGuardado: () -> Unit) {
             }
         }
 
+        estado.errorGeneral?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
         Spacer(Modifier.height(8.dp))
         Button(onClick = viewModel::guardar, enabled = !estado.guardando, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             if (estado.guardando) {

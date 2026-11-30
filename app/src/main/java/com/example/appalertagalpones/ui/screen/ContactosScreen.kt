@@ -24,19 +24,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.appalertagalpones.data.model.UsuariosDemo
+import com.example.appalertagalpones.ui.viewmodel.ContactosViewModel
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** Pregunta 8: contacto ficticio de los supervisores responsables (marcador del teléfono, sin permisos). */
+// pregunta 8: supervisores desde ms-usuarios, llamar abre el marcador (sin permisos)
 @Composable
-fun ContactosScreen() {
+fun ContactosScreen(viewModel: ContactosViewModel) {
     val contexto = LocalContext.current
+    val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.cargar() }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Text("Supervisores responsables (datos ficticios)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        items(UsuariosDemo.supervisores(), key = { it.usuario }) { s ->
+        item { Text("Supervisores responsables", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        if (estado.cargando) item { CircularProgressIndicator() }
+        estado.error?.let { error ->
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(error, color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = viewModel::cargar) { Text("Reintentar") }
+                }
+            }
+        }
+        items(estado.supervisores, key = { it.usuario }) { s ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(s.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

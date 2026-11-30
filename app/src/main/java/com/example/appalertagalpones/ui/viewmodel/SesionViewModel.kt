@@ -3,9 +3,9 @@ package com.example.appalertagalpones.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.appalertagalpones.data.PreferenciasRepository
+import com.example.appalertagalpones.data.UsuariosRepository
 import com.example.appalertagalpones.data.model.Usuario
-import com.example.appalertagalpones.data.model.UsuariosDemo
-import kotlinx.coroutines.delay
+import com.example.appalertagalpones.data.remote.mensaje
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +24,10 @@ data class LoginUiState(
     val cargando: Boolean = false
 )
 
-class SesionViewModel(private val preferencias: PreferenciasRepository) : ViewModel() {
+class SesionViewModel(
+    private val preferencias: PreferenciasRepository,
+    private val usuarios: UsuariosRepository
+) : ViewModel() {
 
     private val _login = MutableStateFlow(LoginUiState())
     val login: StateFlow<LoginUiState> = _login.asStateFlow()
@@ -37,7 +40,7 @@ class SesionViewModel(private val preferencias: PreferenciasRepository) : ViewMo
 
     init {
         viewModelScope.launch {
-            // Si no se marcó "mantener sesión", la sesión anterior se descarta al abrir la app.
+            // sin "mantener sesión" se borra la sesión al abrir la app
             if (!preferencias.recordarSesion.first()) preferencias.cerrarSesion()
             _usuario.value = preferencias.usuario.first()
             _cargando.value = false
@@ -67,14 +70,15 @@ class SesionViewModel(private val preferencias: PreferenciasRepository) : ViewMo
         val s = _login.value
         viewModelScope.launch {
             _login.update { it.copy(cargando = true, errorGeneral = null) }
-            delay(600) // simula la autenticación
-            val u = UsuariosDemo.autenticar(s.usuario, s.clave)
-            if (u == null) {
-                _login.update { it.copy(cargando = false, errorGeneral = "Usuario o contraseña incorrectos") }
-            } else {
-                preferencias.iniciarSesion(u.usuario, s.recordar)
-                _login.value = LoginUiState(recordar = s.recordar)
-            }
+            // post /api/usuarios/login
+            usuarios.login(s.usuario, s.clave)
+                .onSuccess { u ->
+                    preferencias.iniciarSesion(u, s.recordar)
+                    _login.value = LoginUiState(recordar = s.recordar)
+                }
+                .onFailure { e ->
+                    _login.update { it.copy(cargando = false, errorGeneral = e.mensaje()) }
+                }
         }
     }
 

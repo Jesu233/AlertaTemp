@@ -16,6 +16,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,12 +27,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.appalertagalpones.util.formatoFechaHora
 import com.example.appalertagalpones.data.model.Estado
 import com.example.appalertagalpones.data.model.TipoAccion
+import com.example.appalertagalpones.ui.components.ClimaExteriorCard
 import com.example.appalertagalpones.ui.theme.color
+import com.example.appalertagalpones.ui.viewmodel.ClimaViewModel
 import com.example.appalertagalpones.ui.viewmodel.PanelViewModel
 
 @Composable
-fun PanelScreen(viewModel: PanelViewModel) {
+fun PanelScreen(viewModel: PanelViewModel, climaViewModel: ClimaViewModel) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val clima by climaViewModel.uiState.collectAsStateWithLifecycle()
+    // el clima se pide al abrir el panel y con el botón de la tarjeta
+    LaunchedEffect(Unit) { climaViewModel.cargar() }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -39,7 +45,7 @@ fun PanelScreen(viewModel: PanelViewModel) {
     ) {
         Text("Resumen general", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Adaptable: en pantallas pequeñas se apilan en dos filas.
+            // en pantallas chicas van en dos filas
             val compacto = maxWidth < 600.dp
             if (compacto) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,6 +69,8 @@ fun PanelScreen(viewModel: PanelViewModel) {
                 }
             }
         }
+
+        ClimaExteriorCard(estado = clima, onActualizar = climaViewModel::cargar)
 
         Text("Por fundo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         estado.fundos.forEach { f ->

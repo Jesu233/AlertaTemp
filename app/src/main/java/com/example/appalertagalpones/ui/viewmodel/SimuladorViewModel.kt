@@ -8,6 +8,7 @@ import com.example.appalertagalpones.data.model.EvaluadorEstado
 import com.example.appalertagalpones.data.model.Galpon
 import com.example.appalertagalpones.data.model.Umbrales
 import com.example.appalertagalpones.data.model.puedeVer
+import com.example.appalertagalpones.data.remote.mensaje
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -89,7 +90,7 @@ class SimuladorViewModel(
         ejecutar(id, t, h)
     }
 
-    /** Atajo para demostrar una alerta crítica: temperatura sobre el umbral crítico configurado. */
+    // atajo para la demo: pone la temperatura sobre el umbral crítico
     fun forzarCritica() {
         val f = form.value
         val id = f.galponId
@@ -114,8 +115,10 @@ class SimuladorViewModel(
         }
         viewModelScope.launch {
             form.update { it.copy(aplicando = true) }
-            repositorio.restablecerSimulacion(id)
-            form.update { it.copy(aplicando = false, mensaje = "Simulación restablecida: el galpón vuelve a los valores simulados automáticos.") }
+            val r = repositorio.restablecerSimulacion(id)
+            val texto = r.exceptionOrNull()?.let { "No se pudo restablecer: ${it.mensaje()}" }
+                ?: "Simulación restablecida: el galpón vuelve a los valores simulados automáticos."
+            form.update { it.copy(aplicando = false, mensaje = texto) }
         }
     }
 
@@ -123,11 +126,12 @@ class SimuladorViewModel(
         viewModelScope.launch {
             form.update { it.copy(aplicando = true, mensaje = null) }
             val umbrales = preferencias.umbrales.first()
-            repositorio.simular(id, t, h)
+            // post /api/galpones/{id}/simular y después sincroniza
+            val r = repositorio.simular(id, t, h)
             val evaluacion = EvaluadorEstado.evaluar(t, h, umbrales)
-            form.update {
-                it.copy(aplicando = false, mensaje = "Lectura aplicada. Estado resultante: ${evaluacion.estado.etiqueta}. ${evaluacion.motivo}.")
-            }
+            val texto = r.exceptionOrNull()?.let { "No se pudo aplicar la lectura: ${it.mensaje()}" }
+                ?: "Lectura aplicada. Estado resultante: ${evaluacion.estado.etiqueta}. ${evaluacion.motivo}."
+            form.update { it.copy(aplicando = false, mensaje = texto) }
         }
     }
 }

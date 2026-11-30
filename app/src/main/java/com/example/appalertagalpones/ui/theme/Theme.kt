@@ -24,7 +24,7 @@ fun AlertaTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Esquema, content = content)
 }
 
-/** Indicadores visuales del estado (pregunta 3). */
+// colores de cada estado (pregunta 3)
 fun Estado.color(): Color = when (this) {
     Estado.NORMAL -> Color(0xFF2E7D32)
     Estado.ADVERTENCIA -> Color(0xFFEF8F00)

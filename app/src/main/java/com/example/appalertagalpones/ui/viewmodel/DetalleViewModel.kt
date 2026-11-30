@@ -1,15 +1,16 @@
 package com.example.appalertagalpones.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.example.appalertagalpones.data.MonitoreoRepository
 import com.example.appalertagalpones.data.PreferenciasRepository
+import com.example.appalertagalpones.data.UsuariosRepository
 import com.example.appalertagalpones.data.model.AccionRegistrada
 import com.example.appalertagalpones.data.model.Galpon
 import com.example.appalertagalpones.data.model.Medicion
 import com.example.appalertagalpones.data.model.Rol
 import com.example.appalertagalpones.data.model.Usuario
-import com.example.appalertagalpones.data.model.UsuariosDemo
+import com.example.appalertagalpones.data.remote.mensaje
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +20,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-/** Pregunta 11: gráficos de temperatura y humedad durante períodos determinados. */
+// pregunta 11: gráficos de temperatura y humedad por período
 enum class PeriodoGrafico(val etiqueta: String, val ms: Long?) {
     MIN_30("30 min", 30L * 60_000),
     HORAS_2("2 h", 2L * 3_600_000),
@@ -40,7 +42,8 @@ data class DetalleUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetalleViewModel(
     private val repositorio: MonitoreoRepository,
-    preferencias: PreferenciasRepository
+    preferencias: PreferenciasRepository,
+    private val usuarios: UsuariosRepository
 ) : ViewModel() {
 
     private val galponId = MutableStateFlow<Int?>(null)
@@ -60,12 +63,13 @@ class DetalleViewModel(
             DetalleUiState(
                 galpon = galpon,
                 mediciones = mediciones,
-                // Pregunta 12: el operario ve sus propias acciones; supervisor y jefatura ven todas.
+                // pregunta 12: el operario ve solo lo suyo, supervisor y jefatura ven todo
                 acciones = if (u?.rol == Rol.OPERARIO) acciones.filter { it.usuarioId == u.usuario } else acciones,
                 periodo = p,
                 usuario = u,
-                operario = UsuariosDemo.buscar(galpon?.operarioId),
-                supervisor = UsuariosDemo.buscar(galpon?.supervisorId)
+                // responsables desde ms-usuarios (con caché)
+                operario = usuarios.buscar(galpon?.operarioId),
+                supervisor = usuarios.buscar(galpon?.supervisorId)
             )
         }
     }
@@ -76,5 +80,15 @@ class DetalleViewModel(
 
     fun cambiarPeriodo(p: PeriodoGrafico) {
         periodo.value = p
+    }
+
+    // delete /api/galpones/{id}, solo jefatura. onResultado: null si salió bien, si no el error
+    fun eliminarGalpon(onResultado: (String?) -> Unit) {
+        val id = galponId.value ?: return
+        viewModelScope.launch {
+            repositorio.eliminarGalpon(id)
+                .onSuccess { onResultado(null) }
+                .onFailure { onResultado(it.mensaje()) }
+        }
     }
 }

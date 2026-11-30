@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MonitoreoDao {
-    // Galpones
+    // galpones
     @Query("SELECT * FROM galpones ORDER BY id")
     fun observarGalpones(): Flow<List<Galpon>>
 
@@ -25,14 +25,24 @@ interface MonitoreoDao {
     @Upsert
     suspend fun guardarGalpon(galpon: Galpon)
 
-    // Mediciones
+    @Query("DELETE FROM galpones WHERE id = :id")
+    suspend fun eliminarGalpon(id: Int)
+
+    // borra los galpones que ya no están en el servidor
+    @Query("DELETE FROM galpones WHERE id NOT IN (:ids)")
+    suspend fun eliminarGalponesExcepto(ids: List<Int>)
+
+    @Query("DELETE FROM mediciones WHERE galponId = :galponId")
+    suspend fun eliminarMedicionesDeGalpon(galponId: Int)
+
+    // mediciones
     @Insert
     suspend fun insertarMedicion(medicion: Medicion)
 
     @Query("SELECT * FROM mediciones WHERE galponId = :id AND fechaMs >= :desde ORDER BY fechaMs ASC")
     fun observarMediciones(id: Int, desde: Long): Flow<List<Medicion>>
 
-    // Alertas
+    // alertas
     @Insert
     suspend fun insertarAlerta(alerta: Alerta)
 
@@ -45,7 +55,17 @@ interface MonitoreoDao {
     @Query("UPDATE alertas SET atencion = 'ATENDIDA' WHERE galponId = :galponId")
     suspend fun atenderAlertasDeGalpon(galponId: Int)
 
-    // Acciones
+    // copia de las alertas del servidor, mismo id que en ms-monitoreo
+    @Upsert
+    suspend fun guardarAlertas(alertas: List<Alerta>)
+
+    @Query("DELETE FROM alertas WHERE id NOT IN (:ids)")
+    suspend fun eliminarAlertasExcepto(ids: List<Long>)
+
+    @Query("DELETE FROM alertas WHERE galponId = :galponId")
+    suspend fun eliminarAlertasDeGalpon(galponId: Int)
+
+    // acciones
     @Insert
     suspend fun insertarAccion(accion: AccionRegistrada)
 
@@ -54,4 +74,14 @@ interface MonitoreoDao {
 
     @Query("SELECT * FROM acciones WHERE galponId = :id ORDER BY fechaMs DESC")
     fun observarAccionesDeGalpon(id: Int): Flow<List<AccionRegistrada>>
+
+    // copia de las acciones del servidor, mismo id que en ms-monitoreo
+    @Upsert
+    suspend fun guardarAcciones(acciones: List<AccionRegistrada>)
+
+    @Query("DELETE FROM acciones WHERE id NOT IN (:ids)")
+    suspend fun eliminarAccionesExcepto(ids: List<Long>)
+
+    @Query("DELETE FROM acciones WHERE galponId = :galponId")
+    suspend fun eliminarAccionesDeGalpon(galponId: Int)
 }

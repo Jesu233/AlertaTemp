@@ -51,6 +51,7 @@ import com.example.appalertagalpones.ui.viewmodel.FiltroFecha
 fun AlertasScreen(viewModel: AlertasViewModel) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val puedeGestionar = estado.usuario?.rol != Rol.JEFATURA
+    val error by viewModel.error.collectAsStateWithLifecycle()
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -60,6 +61,7 @@ fun AlertasScreen(viewModel: AlertasViewModel) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Pendientes de atención: ${estado.pendientes}", fontWeight = FontWeight.Bold)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Text("Tipo", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(estado.filtros.tipo == null, { viewModel.filtrarTipo(null) }, { Text("Todas") })

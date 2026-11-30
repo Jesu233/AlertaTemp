@@ -6,7 +6,7 @@ import java.util.Locale
 
 private val local = Locale("es", "CL")
 
-/** Fecha y hora de medición (pregunta 3). */
+// fecha y hora de la medición (pregunta 3)
 fun formatoFechaHora(ms: Long): String = SimpleDateFormat("dd/MM/yyyy HH:mm", local).format(Date(ms))
 
 fun formatoHora(ms: Long): String = SimpleDateFormat("HH:mm", local).format(Date(ms))
