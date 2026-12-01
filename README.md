@@ -19,7 +19,10 @@ Los datos se guardan en dos microservicios propios desarrollados en Spring Boot.
 | `ms-usuarios` | Microservicio de usuarios y autenticación (Spring Boot + MySQL) |
 | `ms-monitoreo` | Microservicio de galpones, mediciones, alertas y acciones (Spring Boot + MySQL) |
 
-> Enlaces: _(completar con las URL de GitHub de cada repositorio)_
+> Enlaces:
+> - App: https://github.com/Jesu233/AlertaTemp
+> - ms-usuarios: https://github.com/Yuler-Campos/ms-usuarios
+> - ms-monitoreo: https://github.com/Jesu233/ms-monitoreo
 
 ---
 
@@ -27,10 +30,10 @@ Los datos se guardan en dos microservicios propios desarrollados en Spring Boot.
 
 | Integrante | Responsabilidades principales |
 |---|---|
-| Yuler Campos | _(completar)_ |
-| María Jesús Silva | _(completar)_ |
+| Yuler Campos | Creación de **ms-usuarios** (login, CRUD y roles) y su conexión con la app (sesión y contactos). API externa Open-Meteo (clima exterior). Firma del APK (.jks) y README. |
+| María Jesús Silva | Creación de **ms-monitoreo** (galpones, mediciones, alertas y acciones) y adaptación de la app para usarlo con Retrofit (CRUD de galpones, sincronización y caché en Room). Pruebas unitarias con JUnit y MockK. |
 
-**Planificación (Trello):** _(pegar enlace al tablero)_ · Evidencia: `docs/capturas/trello.png`
+**Planificación (Trello):** [tablero Proyecto Android](https://trello.com/invite/b/6ad95007b4101fd1fe2e3ea1/ATTI70526dd2e7ca11ad09b2d458f2367bd46A2A0A91/proyecto-android) · Evidencia: `docs/capturas/trello.png`
 
 ---
 
@@ -136,7 +139,7 @@ Datos del clima: [Open-Meteo.com](https://open-meteo.com) (licencia CC BY 4.0).
 - Carpeta `app/src/test/java`, con JUnit 4, MockK y kotlinx-coroutines-test.
 - Cubren ViewModels (sesión, galpones, formulario de galpón, acciones, alertas, detalle, panel, simulador, ajustes, contactos y clima), Repositories (monitoreo, usuarios y clima), la capa remota (Retrofit y Fake) y la lógica de negocio (validadores, evaluador de estado e interpretación del clima).
 - Ejecutar: clic derecho en `app/src/test/java` → **Run 'Tests in…' with Coverage**, o por consola `gradlew testDebugUnitTest`.
-- Cobertura de la lógica (paquetes `data` y `ui.viewmodel`): _(completar con el % obtenido)_ · Evidencia: `docs/capturas/cobertura.png`
+- Cobertura de la lógica (paquetes `data` y `ui.viewmodel`): **91 %** de líneas (`ui.viewmodel` 95 %, `data` 86 %) · Evidencia: `docs/capturas/cobertura.png`
 
 ### 4) Generar el APK firmado
 1. Completa `keystore/keystore.properties` (junto a la llave) con las contraseñas:
