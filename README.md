@@ -33,7 +33,7 @@ Los datos se guardan en dos microservicios propios desarrollados en Spring Boot.
 | Yuler Campos | Creación de **ms-usuarios** (login, CRUD y roles) y su conexión con la app (sesión y contactos). API externa Open-Meteo (clima exterior). Firma del APK (.jks) y README. |
 | María Jesús Silva | Creación de **ms-monitoreo** (galpones, mediciones, alertas y acciones) y adaptación de la app para usarlo con Retrofit (CRUD de galpones, sincronización y caché en Room). Pruebas unitarias con JUnit y MockK. |
 
-**Planificación (Trello):** [tablero Proyecto Android](https://trello.com/invite/b/6ad95007b4101fd1fe2e3ea1/ATTI70526dd2e7ca11ad09b2d458f2367bd46A2A0A91/proyecto-android) · Evidencia: `docs/capturas/trello.png`
+**Planificación (Trello):** [tablero Proyecto Android](https://trello.com/b/6ZroI8kh/proyecto-android) · Evidencia: `docs/capturas/trello.png`
 
 ---
 
