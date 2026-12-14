@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -42,7 +43,7 @@ import androidx.compose.ui.res.painterResource
 import com.example.appalertagalpones.R
 
 @Composable
-fun LoginScreen(viewModel: SesionViewModel) {
+fun LoginScreen(viewModel: SesionViewModel, onOlvideClave: () -> Unit) {
     val estado by viewModel.login.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -91,6 +92,7 @@ fun LoginScreen(viewModel: SesionViewModel) {
                     Text("Ingresar")
                 }
             }
+            TextButton(onClick = onOlvideClave) { Text("¿Olvidaste tu contraseña?") }
 
         }
     }

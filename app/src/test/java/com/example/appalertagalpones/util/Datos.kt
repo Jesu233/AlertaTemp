@@ -21,6 +21,7 @@ object Datos {
     val operario2 = Usuario("operario2", "", "Marta Soto", Rol.OPERARIO, "+56 9 5555 0102", "marta@ejemplo.cl")
     val supervisor = Usuario("supervisor1", "", "Andrea Fuentes", Rol.SUPERVISOR, "+56 9 5555 0201", "andrea@ejemplo.cl")
     val jefatura = Usuario("jefatura1", "", "Patricia Vega", Rol.JEFATURA, "+56 9 5555 0301", "patricia@ejemplo.cl")
+    val admin = Usuario("admin1", "", "Daniela Muñoz", Rol.ADMINISTRADOR, "+56 9 5555 0401", "daniela@ejemplo.cl")
 
     fun galpon(
         id: Int,

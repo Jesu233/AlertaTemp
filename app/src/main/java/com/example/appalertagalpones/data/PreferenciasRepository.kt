@@ -69,6 +69,17 @@ class PreferenciasRepository(private val context: Context) {
         }
     }
 
+    // después de editar el perfil: refresca los datos guardados sin tocar "mantener sesión"
+    suspend fun actualizarUsuario(usuario: Usuario) {
+        context.dataStore.edit {
+            if (it[USUARIO] != usuario.usuario) return@edit
+            it[NOMBRE] = usuario.nombre
+            it[ROL] = usuario.rol.name
+            it[TELEFONO] = usuario.telefono
+            it[CORREO] = usuario.correo
+        }
+    }
+
     suspend fun cerrarSesion() {
         context.dataStore.edit {
             it.remove(USUARIO)

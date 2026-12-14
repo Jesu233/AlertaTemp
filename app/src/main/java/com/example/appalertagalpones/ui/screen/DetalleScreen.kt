@@ -61,6 +61,7 @@ import com.example.appalertagalpones.util.porcentaje
 import com.example.appalertagalpones.data.model.AccionRegistrada
 import com.example.appalertagalpones.data.model.Estado
 import com.example.appalertagalpones.data.model.Rol
+import com.example.appalertagalpones.data.model.atiendeGalpones
 import com.example.appalertagalpones.data.model.TipoAccion
 import com.example.appalertagalpones.data.model.Umbrales
 import com.example.appalertagalpones.data.model.Usuario
@@ -167,14 +168,14 @@ fun DetalleScreen(
             }
         }
 
-        if (estado.usuario?.rol != Rol.JEFATURA) {
+        if (estado.usuario?.rol?.atiendeGalpones == true) {
             Button(onClick = { onRegistrarAccion(galpon.id) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, null)
                 Spacer(Modifier.width(8.dp))
                 Text("Registrar acción realizada")
             }
-        } else {
-            // editar y eliminar galpón, solo jefatura
+        } else if (estado.usuario?.rol == Rol.JEFATURA) {
+            // editar y eliminar galpón, solo jefatura (el admin solo mira)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onEditarGalpon(galpon.id) }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Edit, null)

@@ -41,10 +41,17 @@ Los datos se guardan en dos microservicios propios desarrollados en Spring Boot.
 
 ### Sesión y roles
 - Inicio de sesión contra **ms-usuarios** (`POST /api/usuarios/login`), con validación de formulario y opción "Mantener sesión iniciada" (DataStore).
-- Tres roles con permisos distintos:
+- Cuatro roles con permisos distintos:
   - **Operario:** ve solo sus galpones, registra acciones y recibe notificaciones críticas.
   - **Supervisor:** ve los galpones a su cargo, el Panel general y recibe notificaciones críticas.
   - **Jefatura:** ve todo y **administra los galpones** (crear, editar y eliminar).
+  - **Administrador:** **registra y administra las cuentas** de los trabajadores (crear, editar, cambiar rol, restablecer contraseña y eliminar) y consulta los galpones sin modificarlos.
+
+### Cuentas de usuario
+- **Registro de usuarios:** como es un sistema interno de la empresa, nadie crea su propia cuenta. El **administrador** registra a cada trabajador desde la pantalla **Usuarios** (usuario, nombre, rol, teléfono, correo y contraseña inicial).
+- **Recuperación de contraseña:** en el login, "¿Olvidaste tu contraseña?" pide el usuario y el correo registrado. ms-usuarios genera un **código de 6 dígitos** que vence en **10 minutos**, sirve una sola vez y acepta máximo 5 intentos. El código llega como **notificación** (simula el SMS; si no hay permiso de notificaciones se muestra en pantalla) y con él se define la contraseña nueva.
+- **Modificación de perfil:** cada usuario edita su nombre, teléfono y correo desde **Perfil**, y cambia su contraseña indicando la actual. El rol y el nombre de usuario solo los cambia el administrador.
+- Todos los formularios validan cada campo con íconos y mensajes (formato de correo y teléfono, contraseña segura y confirmación).
 
 ### Monitoreo de galpones
 - Lista de galpones con su temperatura, humedad y estado (Normal / Advertencia / Crítico), filtros por estado y diseño adaptable (1 o 2 columnas).
@@ -81,6 +88,14 @@ Todas las llamadas se hacen con **Retrofit + Gson** (`data/remote/RetrofitClient
 | GET | `/api/usuarios?rol=SUPERVISOR` | Contactos |
 | GET | `/api/usuarios?rol=OPERARIO` | Formulario de galpón (selector de operario) |
 | GET | `/api/usuarios/{usuario}` | Responsables en el detalle del galpón |
+| GET | `/api/usuarios` | Pantalla Usuarios (administrador) |
+| POST | `/api/usuarios` | Registrar trabajador (administrador) |
+| PUT | `/api/usuarios/{usuario}` | Editar cuenta, cambiar rol o restablecer contraseña (administrador) |
+| DELETE | `/api/usuarios/{usuario}` | Eliminar cuenta (administrador) |
+| PUT | `/api/usuarios/{usuario}/perfil` | Perfil: editar nombre, teléfono y correo |
+| PUT | `/api/usuarios/{usuario}/clave` | Perfil: cambiar contraseña (pide la actual) |
+| POST | `/api/usuarios/recuperacion/solicitar` | Recuperar contraseña: pedir el código |
+| POST | `/api/usuarios/recuperacion/restablecer` | Recuperar contraseña: código + contraseña nueva |
 
 ### Microservicio ms-monitoreo — `http://10.0.2.2:8082`
 | Método | Endpoint | Uso en la app |
@@ -120,7 +135,7 @@ Datos del clima: [Open-Meteo.com](https://open-meteo.com) (licencia CC BY 4.0).
 1. Inicia MySQL. Las bases `alertatemp_usuarios` y `alertatemp_monitoreo` se crean solas.
 2. Abre `ms-usuarios` en IntelliJ (o VS Code) y ejecuta `UsuariosApplication` (puerto **8081**).
 3. Abre `ms-monitoreo` y ejecuta `MonitoreoApplication` (puerto **8082**).
-4. Al primer inicio se cargan 6 usuarios y 6 galpones de prueba.
+4. Al iniciar se cargan los 7 usuarios y 6 galpones de prueba que falten.
 
 ### 2) Ejecutar la app
 1. Abre la carpeta `AlertaTemp` en Android Studio y espera el **Gradle Sync**.
@@ -132,14 +147,15 @@ Datos del clima: [Open-Meteo.com](https://open-meteo.com) (licencia CC BY 4.0).
 | `operario1` | Operario | Galpones propios, registrar acciones, notificaciones |
 | `supervisor1` | Supervisor | Panel general, clima exterior, alertas |
 | `jefatura1` | Jefatura | CRUD de galpones, vista completa |
+| `admin1` | Administrador | Pantalla Usuarios: registrar, editar y eliminar cuentas |
 
 > En un celular físico, cambia `HOST` en `ApiConfig.kt` por la IP de tu PC y agrégala en `res/xml/network_security_config.xml`.
 
 ### 3) Pruebas unitarias
 - Carpeta `app/src/test/java`, con JUnit 4, MockK y kotlinx-coroutines-test.
-- Cubren ViewModels (sesión, galpones, formulario de galpón, acciones, alertas, detalle, panel, simulador, ajustes, contactos y clima), Repositories (monitoreo, usuarios y clima), la capa remota (Retrofit y Fake) y la lógica de negocio (validadores, evaluador de estado e interpretación del clima).
+- Cubren ViewModels (sesión, recuperación de contraseña, perfil, usuarios, formulario de usuario, galpones, formulario de galpón, acciones, alertas, detalle, panel, simulador, ajustes, contactos y clima), Repositories (monitoreo, usuarios y clima), la capa remota (Retrofit y Fake) y la lógica de negocio (validadores, evaluador de estado e interpretación del clima).
 - Ejecutar: clic derecho en `app/src/test/java` → **Run 'Tests in…' with Coverage**, o por consola `gradlew testDebugUnitTest`.
-- Cobertura de la lógica (paquetes `data` y `ui.viewmodel`): **91 %** de líneas (`ui.viewmodel` 95 %, `data` 86 %) · Evidencia: `docs/capturas/cobertura.png`
+- Cobertura de la lógica (paquetes `data` y `ui.viewmodel`): **93 %** de líneas (`ui.viewmodel` 96 %, `data` 85 %). Se excluye de la medición el código que genera Room automáticamente (`*_Impl`), configurado en la sección *Code Coverage* de la configuración de tests · Evidencia: `docs/capturas/cobertura.png`
 
 ### 4) Generar el APK firmado
 1. Completa `keystore/keystore.properties` (junto a la llave) con las contraseñas:

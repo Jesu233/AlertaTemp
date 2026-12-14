@@ -12,9 +12,12 @@ object AppRoutes {
     const val CONTACTOS = "contactos"
     const val AJUSTES = "ajustes"
     const val PERFIL = "perfil"
+    const val USUARIOS = "usuarios"
+    const val USUARIO_FORM = "usuario_form"
+    const val RECUPERAR = "recuperar_clave"
 
     // pantallas principales llevan menú, el resto lleva flecha de volver
-    val principales = listOf(GALPONES, ALERTAS, PANEL, SIMULADOR, CONTACTOS, AJUSTES, PERFIL)
+    val principales = listOf(GALPONES, ALERTAS, PANEL, SIMULADOR, CONTACTOS, AJUSTES, PERFIL, USUARIOS)
 
     fun titulo(ruta: String?): String = when (ruta) {
         GALPONES -> "Galpones"
@@ -27,6 +30,8 @@ object AppRoutes {
         CONTACTOS -> "Contactos"
         AJUSTES -> "Umbrales"
         PERFIL -> "Perfil"
+        USUARIOS -> "Usuarios"
+        USUARIO_FORM -> "Cuenta de usuario"
         else -> "Alerta Galpones"
     }
 }

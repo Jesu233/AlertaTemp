@@ -33,6 +33,10 @@ class AppViewModelFactory(
             modelClass.isAssignableFrom(ClimaViewModel::class.java) -> ClimaViewModel(clima, preferencias)
             modelClass.isAssignableFrom(ContactosViewModel::class.java) -> ContactosViewModel(usuarios)
             modelClass.isAssignableFrom(GalponFormViewModel::class.java) -> GalponFormViewModel(repositorio, usuarios)
+            modelClass.isAssignableFrom(UsuariosViewModel::class.java) -> UsuariosViewModel(usuarios, preferencias)
+            modelClass.isAssignableFrom(UsuarioFormViewModel::class.java) -> UsuarioFormViewModel(usuarios)
+            modelClass.isAssignableFrom(PerfilViewModel::class.java) -> PerfilViewModel(usuarios, preferencias)
+            modelClass.isAssignableFrom(RecuperacionViewModel::class.java) -> RecuperacionViewModel(usuarios, notificador)
             else -> throw IllegalArgumentException("ViewModel desconocido")
         }
         return vm as T

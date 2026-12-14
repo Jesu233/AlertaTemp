@@ -1,5 +1,6 @@
 package com.example.appalertagalpones.ui.viewmodel
 
+import com.example.appalertagalpones.data.model.Rol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -69,5 +70,42 @@ class ValidadoresTest {
     fun aDoubleAceptaComa() {
         assertEquals(28.5, " 28,5 ".aDouble()!!, 0.0)
         assertNull("x".aDouble())
+    }
+
+    @Test
+    fun usuarioLargo() {
+        assertEquals("Máximo 30 caracteres", Validadores.usuario("a".repeat(31)))
+    }
+
+    @Test
+    fun datosDeCuenta() {
+        assertEquals("Ingresa el nombre", Validadores.nombre(""))
+        assertNull(Validadores.nombre("Carlos Rojas"))
+
+        assertEquals("Ingresa el teléfono", Validadores.telefono(" "))
+        assertEquals("Solo números, espacios, + y -", Validadores.telefono("+56 9 abc"))
+        assertEquals("Mínimo 8 dígitos", Validadores.telefono("+56 9 12"))
+        assertEquals("Máximo 20 caracteres", Validadores.telefono("1".repeat(21)))
+        assertNull(Validadores.telefono("+56 9 5555 0101"))
+
+        assertEquals("Ingresa el correo", Validadores.correo(""))
+        assertEquals("Correo no válido (ej: nombre@empresa.cl)", Validadores.correo("carlos@"))
+        assertEquals("Máximo 100 caracteres", Validadores.correo("a".repeat(96) + "@b.cl"))
+        assertNull(Validadores.correo("carlos.rojas@ejemplo.cl"))
+
+        assertEquals("Selecciona el rol", Validadores.rol(null))
+        assertNull(Validadores.rol(Rol.ADMINISTRADOR))
+
+        assertEquals("Repite la contraseña", Validadores.confirmacion("Galpon123", ""))
+        assertEquals("Las contraseñas no coinciden", Validadores.confirmacion("Galpon123", "Galpon124"))
+        assertNull(Validadores.confirmacion("Galpon123", "Galpon123"))
+    }
+
+    @Test
+    fun codigoDeRecuperacion() {
+        assertEquals("Ingresa el código", Validadores.codigo(""))
+        assertEquals("El código tiene 6 dígitos", Validadores.codigo("12345"))
+        assertEquals("El código tiene 6 dígitos", Validadores.codigo("12a456"))
+        assertNull(Validadores.codigo("123456"))
     }
 }

@@ -39,7 +39,7 @@ import com.example.appalertagalpones.util.porcentaje
 import com.example.appalertagalpones.data.model.Alerta
 import com.example.appalertagalpones.data.model.AtencionAlerta
 import com.example.appalertagalpones.data.model.Estado
-import com.example.appalertagalpones.data.model.Rol
+import com.example.appalertagalpones.data.model.atiendeGalpones
 import com.example.appalertagalpones.data.model.toEstado
 import com.example.appalertagalpones.ui.components.SelectorDesplegable
 import com.example.appalertagalpones.ui.theme.color
@@ -50,7 +50,7 @@ import com.example.appalertagalpones.ui.viewmodel.FiltroFecha
 @Composable
 fun AlertasScreen(viewModel: AlertasViewModel) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
-    val puedeGestionar = estado.usuario?.rol != Rol.JEFATURA
+    val puedeGestionar = estado.usuario?.rol?.atiendeGalpones == true
     val error by viewModel.error.collectAsStateWithLifecycle()
 
     LazyColumn(

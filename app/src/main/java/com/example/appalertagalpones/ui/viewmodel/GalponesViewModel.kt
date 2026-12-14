@@ -7,7 +7,7 @@ import com.example.appalertagalpones.data.MonitoreoRepository
 import com.example.appalertagalpones.data.PreferenciasRepository
 import com.example.appalertagalpones.data.model.Estado
 import com.example.appalertagalpones.data.model.Galpon
-import com.example.appalertagalpones.data.model.Rol
+import com.example.appalertagalpones.data.model.atiendeGalpones
 import com.example.appalertagalpones.data.model.Usuario
 import com.example.appalertagalpones.data.model.puedeVer
 import kotlinx.coroutines.delay
@@ -85,7 +85,7 @@ class GalponesViewModel(
         viewModelScope.launch {
             repositorio.alertasNuevas.collect { alerta ->
                 val usuario = preferencias.usuario.first() ?: return@collect
-                if (alerta.tipo == Estado.CRITICO.name && usuario.rol != Rol.JEFATURA) {
+                if (alerta.tipo == Estado.CRITICO.name && usuario.rol.atiendeGalpones) {
                     val galpon = repositorio.obtenerGalpon(alerta.galponId)
                     if (galpon != null && usuario.puedeVer(galpon)) {
                         notificador.alertaCritica(alerta.galponId, alerta.galponNombre, alerta.mensaje)

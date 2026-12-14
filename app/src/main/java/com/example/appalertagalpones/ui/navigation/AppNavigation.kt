@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
@@ -57,7 +58,10 @@ import com.example.appalertagalpones.ui.screen.GalponesScreen
 import com.example.appalertagalpones.ui.screen.LoginScreen
 import com.example.appalertagalpones.ui.screen.PanelScreen
 import com.example.appalertagalpones.ui.screen.PerfilScreen
+import com.example.appalertagalpones.ui.screen.RecuperacionScreen
 import com.example.appalertagalpones.ui.screen.SimuladorScreen
+import com.example.appalertagalpones.ui.screen.UsuarioFormScreen
+import com.example.appalertagalpones.ui.screen.UsuariosScreen
 import com.example.appalertagalpones.data.model.Rol
 import com.example.appalertagalpones.ui.viewmodel.AccionViewModel
 import com.example.appalertagalpones.ui.viewmodel.AjustesViewModel
@@ -68,8 +72,12 @@ import com.example.appalertagalpones.ui.viewmodel.DetalleViewModel
 import com.example.appalertagalpones.ui.viewmodel.GalponFormViewModel
 import com.example.appalertagalpones.ui.viewmodel.GalponesViewModel
 import com.example.appalertagalpones.ui.viewmodel.PanelViewModel
+import com.example.appalertagalpones.ui.viewmodel.PerfilViewModel
+import com.example.appalertagalpones.ui.viewmodel.RecuperacionViewModel
 import com.example.appalertagalpones.ui.viewmodel.SesionViewModel
 import com.example.appalertagalpones.ui.viewmodel.SimuladorViewModel
+import com.example.appalertagalpones.ui.viewmodel.UsuarioFormViewModel
+import com.example.appalertagalpones.ui.viewmodel.UsuariosViewModel
 import kotlinx.coroutines.launch
 
 private data class Destino(val ruta: String, val etiqueta: String, val icono: ImageVector)
@@ -89,6 +97,10 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
     val contactosVM: ContactosViewModel = viewModel(factory = factory)
     val climaVM: ClimaViewModel = viewModel(factory = factory)
     val galponFormVM: GalponFormViewModel = viewModel(factory = factory)
+    val perfilVM: PerfilViewModel = viewModel(factory = factory)
+    val usuariosVM: UsuariosViewModel = viewModel(factory = factory)
+    val usuarioFormVM: UsuarioFormViewModel = viewModel(factory = factory)
+    val recuperacionVM: RecuperacionViewModel = viewModel(factory = factory)
 
     val cargando by sesionVM.cargando.collectAsStateWithLifecycle()
     val usuario by sesionVM.usuario.collectAsStateWithLifecycle()
@@ -122,7 +134,7 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
         }
     }
 
-    val mostrarMarco = usuario != null && rutaActual != null && rutaActual != AppRoutes.LOGIN
+    val mostrarMarco = usuario != null && rutaActual != null && rutaActual != AppRoutes.LOGIN && rutaActual != AppRoutes.RECUPERAR
     val inferiores = listOf(
         Destino(AppRoutes.GALPONES, "Galpones", Icons.Default.Home),
         Destino(AppRoutes.ALERTAS, "Alertas", Icons.Default.Notifications),
@@ -135,6 +147,8 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
         add(Destino(AppRoutes.SIMULADOR, "Simulador de lecturas", Icons.Default.Build))
         add(Destino(AppRoutes.CONTACTOS, "Contactos", Icons.Default.Call))
         add(Destino(AppRoutes.AJUSTES, "Umbrales", Icons.Default.Settings))
+        // gestión de cuentas, solo administrador
+        if (usuario?.rol == Rol.ADMINISTRADOR) add(Destino(AppRoutes.USUARIOS, "Usuarios", Icons.Default.Group))
         add(Destino(AppRoutes.PERFIL, "Perfil", Icons.Default.Person))
     }
 
@@ -209,7 +223,16 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
                 popExitTransition = { fadeOut(tween(200)) }
             ) {
                 composable(AppRoutes.LOGIN) {
-                    LoginScreen(viewModel = sesionVM)
+                    LoginScreen(
+                        viewModel = sesionVM,
+                        onOlvideClave = {
+                            recuperacionVM.reiniciar(sesionVM.login.value.usuario)
+                            navController.navigate(AppRoutes.RECUPERAR)
+                        }
+                    )
+                }
+                composable(AppRoutes.RECUPERAR) {
+                    RecuperacionScreen(viewModel = recuperacionVM, onVolver = { navController.popBackStack() })
                 }
                 composable(AppRoutes.GALPONES) {
                     GalponesScreen(
@@ -256,7 +279,23 @@ fun AppNavigation(factory: ViewModelProvider.Factory) {
                 composable(AppRoutes.CONTACTOS) { ContactosScreen(viewModel = contactosVM) }
                 composable(AppRoutes.AJUSTES) { AjustesScreen(viewModel = ajustesVM) }
                 composable(AppRoutes.PERFIL) {
-                    PerfilScreen(usuario = usuario, onCerrarSesion = sesionVM::cerrarSesion)
+                    PerfilScreen(viewModel = perfilVM, onCerrarSesion = sesionVM::cerrarSesion)
+                }
+                composable(AppRoutes.USUARIOS) {
+                    UsuariosScreen(
+                        viewModel = usuariosVM,
+                        onRegistrar = {
+                            usuarioFormVM.prepararNuevo()
+                            navController.navigate(AppRoutes.USUARIO_FORM)
+                        },
+                        onEditar = { u ->
+                            usuarioFormVM.prepararEdicion(u, esPropio = u.usuario == usuario?.usuario)
+                            navController.navigate(AppRoutes.USUARIO_FORM)
+                        }
+                    )
+                }
+                composable(AppRoutes.USUARIO_FORM) {
+                    UsuarioFormScreen(viewModel = usuarioFormVM, onGuardado = { navController.popBackStack() })
                 }
             }
         }

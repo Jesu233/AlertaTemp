@@ -17,18 +17,37 @@ import com.example.appalertagalpones.MainActivity
 // recurso nativo: notificaciones de alerta crítica (preguntas 2 y 4)
 class Notificador(private val context: Context) {
     private val canalId = "alertas_criticas"
+    private val canalCuenta = "seguridad_cuenta"
 
     init {
         val canal = NotificationChannel(canalId, "Alertas críticas", NotificationManager.IMPORTANCE_HIGH)
             .apply { description = "Eventos críticos de temperatura y humedad en galpones" }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
+        val cuenta = NotificationChannel(canalCuenta, "Seguridad de la cuenta", NotificationManager.IMPORTANCE_HIGH)
+            .apply { description = "Códigos para recuperar la contraseña" }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(canal, cuenta))
+    }
+
+    private fun permitido(): Boolean = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    // simula el sms con el código de recuperación, devuelve false si no hay permiso para notificar
+    @SuppressLint("MissingPermission")
+    fun codigoRecuperacion(codigo: String, minutos: Int): Boolean {
+        if (!permitido()) return false
+        val notificacion = NotificationCompat.Builder(context, canalCuenta)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setContentTitle("Código de verificación: $codigo")
+            .setContentText("Úsalo para recuperar tu contraseña. Vence en $minutos minutos.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_CODIGO, notificacion)
+        return true
     }
 
     @SuppressLint("MissingPermission")
     fun alertaCritica(id: Int, titulo: String, texto: String) {
-        val permitido = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (!permitido) return
+        if (!permitido()) return
 
         val abrir = PendingIntent.getActivity(
             context, id, Intent(context, MainActivity::class.java),
@@ -44,5 +63,9 @@ class Notificador(private val context: Context) {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(id, notificacion)
+    }
+
+    companion object {
+        private const val ID_CODIGO = 9_000
     }
 }

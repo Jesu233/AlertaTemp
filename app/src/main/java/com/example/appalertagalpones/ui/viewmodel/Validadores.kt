@@ -1,9 +1,12 @@
 package com.example.appalertagalpones.ui.viewmodel
 
+import com.example.appalertagalpones.data.model.Rol
+
 object Validadores {
     fun usuario(v: String): String? = when {
         v.isBlank() -> "Ingresa tu usuario"
         v.trim().length < 4 -> "Mínimo 4 caracteres"
+        v.trim().length > 30 -> "Máximo 30 caracteres"
         v.any { it.isWhitespace() } -> "No puede contener espacios"
         else -> null
     }
@@ -46,6 +49,42 @@ object Validadores {
     }
 
     fun responsable(id: String?, rol: String): String? = if (id.isNullOrBlank()) "Selecciona el $rol" else null
+
+    // ---------- cuentas de usuario (registro, edición y perfil) ----------
+
+    fun nombre(v: String): String? = textoObligatorio(v, "el nombre", 80)
+
+    // acepta "+56 9 5555 0101", con guiones o sin espacios
+    fun telefono(v: String): String? = when {
+        v.isBlank() -> "Ingresa el teléfono"
+        v.any { !it.isDigit() && it !in "+ -" } -> "Solo números, espacios, + y -"
+        v.count { it.isDigit() } < 8 -> "Mínimo 8 dígitos"
+        v.trim().length > 20 -> "Máximo 20 caracteres"
+        else -> null
+    }
+
+    private val formatoCorreo = Regex("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")
+
+    fun correo(v: String): String? = when {
+        v.isBlank() -> "Ingresa el correo"
+        v.trim().length > 100 -> "Máximo 100 caracteres"
+        !formatoCorreo.matches(v.trim()) -> "Correo no válido (ej: nombre@empresa.cl)"
+        else -> null
+    }
+
+    fun codigo(v: String): String? = when {
+        v.isBlank() -> "Ingresa el código"
+        v.trim().length != 6 || v.trim().any { !it.isDigit() } -> "El código tiene 6 dígitos"
+        else -> null
+    }
+
+    fun rol(r: Rol?): String? = if (r == null) "Selecciona el rol" else null
+
+    fun confirmacion(clave: String, repetida: String): String? = when {
+        repetida.isBlank() -> "Repite la contraseña"
+        repetida != clave -> "Las contraseñas no coinciden"
+        else -> null
+    }
 
     fun coherencia(advertencia: Double, critico: Double, nombre: String): String? =
         if (critico <= advertencia) "El umbral crítico de $nombre debe ser mayor al de advertencia" else null
